@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dwarka Sahayak — Temple Info Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --maroon: #6B1E23;
+    --maroon-deep: #4A1216;
+    --gold: #C89B3C;
+    --gold-bright: #E8B84B;
+    --cream: #F7F0DF;
+    --dusk: #241222;
+    --dusk-deep: #150B18;
+    --ink: #2A1A15;
+    --success: #7A8C5C;
+    --radius: 14px;
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:'Inter', sans-serif;
+    background:
+      radial-gradient(ellipse at 50% 0%, #3a1f38 0%, var(--dusk) 45%, var(--dusk-deep) 100%);
+    color:var(--cream);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+
+  .app{
+    width:100%;
+    max-width:520px;
+    height:88vh;
+    max-height:800px;
+    background:linear-gradient(180deg, #FBF6E9 0%, var(--cream) 100%);
+    border-radius:22px;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    box-shadow: 0 30px 70px rgba(0,0,0,0.55), 0 0 0 1px rgba(200,155,60,0.25);
+    position:relative;
+  }
+
+  /* ---------- Header: temple shikhara silhouette ---------- */
+  .header{
+    position:relative;
+    background: linear-gradient(180deg, var(--maroon-deep) 0%, var(--maroon) 70%);
+    padding:28px 20px 34px;
+    text-align:center;
+    color:var(--cream);
+    overflow:hidden;
+    flex-shrink:0;
+  }
+  .header::before{
+    /* stepped shikhara skyline */
+    content:"";
+    position:absolute;
+    left:0; right:0; bottom:-1px;
+    height:22px;
+    background:var(--cream);
+    clip-path: polygon(
+      0% 100%, 0% 60%, 8% 60%, 8% 40%, 16% 40%, 16% 20%, 24% 20%, 24% 0%,
+      32% 0%, 32% 20%, 40% 20%, 40% 40%, 48% 40%, 48% 15%, 50% 5%, 52% 15%, 52% 40%,
+      60% 40%, 60% 20%, 68% 20%, 68% 0%, 76% 0%, 76% 20%, 84% 20%, 84% 40%,
+      92% 40%, 92% 60%, 100% 60%, 100% 100%
+    );
+  }
+  .flag{
+    width:3px;
+    height:26px;
+    background:var(--gold);
+    margin:0 auto 2px;
+    position:relative;
+    border-radius:2px;
+  }
+  .flag::after{
+    content:"";
+    position:absolute;
+    top:2px; left:2px;
+    width:16px; height:10px;
+    background:linear-gradient(90deg, var(--gold-bright), var(--gold));
+    clip-path: polygon(0 0, 100% 20%, 0 100%);
+    animation: flagWave 2.6s ease-in-out infinite;
+    transform-origin:left center;
+  }
+  @keyframes flagWave{
+    0%,100%{ transform: skewY(4deg) scaleX(1); }
+    50%{ transform: skewY(-3deg) scaleX(0.94); }
+  }
+  .brand-title{
+    font-family:'Cinzel', serif;
+    font-size:1.5rem;
+    letter-spacing:0.06em;
+    margin:6px 0 2px;
+    color:var(--gold-bright);
+    text-shadow:0 1px 0 rgba(0,0,0,0.3);
+  }
+  .brand-sub{
+    font-family:'Cormorant Garamond', serif;
+    font-size:1rem;
+    font-style:italic;
+    color:#E9D9BE;
+    opacity:0.9;
+  }
+  .status-dot{
+    display:inline-block;
+    width:7px; height:7px;
+    border-radius:50%;
+    background:#8FCB7A;
+    margin-right:6px;
+    box-shadow:0 0 6px #8FCB7A;
+  }
+  .status-row{
+    font-size:0.72rem;
+    letter-spacing:0.03em;
+    color:#E9D9BE;
+    margin-top:8px;
+    opacity:0.85;
+  }
+
+  /* ---------- Chat area ---------- */
+  .chat{
+    flex:1;
+    overflow-y:auto;
+    padding:20px 16px 10px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    background:
+      repeating-linear-gradient(135deg, rgba(200,155,60,0.035) 0px, rgba(200,155,60,0.035) 2px, transparent 2px, transparent 22px);
+  }
+  .chat::-webkit-scrollbar{ width:6px; }
+  .chat::-webkit-scrollbar-thumb{ background:rgba(107,30,35,0.25); border-radius:4px; }
+
+  .msg{
+    max-width:82%;
+    padding:11px 14px;
+    border-radius:16px;
+    font-size:0.92rem;
+    line-height:1.48;
+    animation: rise 0.28s ease;
+    box-shadow:0 2px 6px rgba(0,0,0,0.06);
+  }
+  @keyframes rise{
+    from{ opacity:0; transform:translateY(6px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+
+  .msg.bot{
+    align-self:flex-start;
+    background:#FFFFFF;
+    border:1px solid rgba(107,30,35,0.12);
+    border-bottom-left-radius:4px;
+    color:var(--ink);
+  }
+  .msg.user{
+    align-self:flex-end;
+    background:linear-gradient(135deg, var(--maroon), var(--maroon-deep));
+    color:var(--cream);
+    border-bottom-right-radius:4px;
+  }
+  .msg.bot .msg-title{
+    font-family:'Cinzel', serif;
+    font-size:0.78rem;
+    letter-spacing:0.04em;
+    color:var(--maroon);
+    display:block;
+    margin-bottom:4px;
+    text-transform:uppercase;
+  }
+  .msg.bot .msg-meta{
+    display:block;
+    margin-top:8px;
+    font-size:0.7rem;
+    color:#9A8266;
+    letter-spacing:0.02em;
+  }
+
+  .related{
+    align-self:flex-start;
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    max-width:88%;
+    margin-top:-4px;
+  }
+  .related button{
+    font-family:'Inter', sans-serif;
+    font-size:0.72rem;
+    padding:6px 10px;
+    border-radius:999px;
+    border:1px solid rgba(107,30,35,0.25);
+    background:#FBF6E9;
+    color:var(--maroon);
+    cursor:pointer;
+    transition:background 0.15s ease, transform 0.1s ease;
+  }
+  .related button:hover{ background:#F1E2C0; transform:translateY(-1px); }
+
+  .typing{
+    align-self:flex-start;
+    display:flex;
+    gap:4px;
+    padding:12px 14px;
+    background:#FFFFFF;
+    border:1px solid rgba(107,30,35,0.12);
+    border-radius:16px;
+    border-bottom-left-radius:4px;
+  }
+  .typing span{
+    width:6px; height:6px;
+    border-radius:50%;
+    background:var(--maroon);
+    opacity:0.4;
+    animation: blink 1.1s infinite ease-in-out;
+  }
+  .typing span:nth-child(2){ animation-delay:0.15s; }
+  .typing span:nth-child(3){ animation-delay:0.3s; }
+  @keyframes blink{ 0%,80%,100%{ opacity:0.25; transform:scale(0.85);} 40%{ opacity:1; transform:scale(1);} }
+
+  /* ---------- Quick chips row ---------- */
+  .chips{
+    display:flex;
+    gap:8px;
+    overflow-x:auto;
+    padding:10px 14px;
+    background:#FBF6E9;
+    border-top:1px solid rgba(107,30,35,0.08);
+    flex-shrink:0;
+    scrollbar-width:none;
+  }
+  .chips::-webkit-scrollbar{ display:none; }
+  .chips button{
+    flex-shrink:0;
+    font-size:0.76rem;
+    font-family:'Inter', sans-serif;
+    font-weight:500;
+    padding:8px 13px;
+    border-radius:999px;
+    border:1px solid var(--gold);
+    background:#FFFDF6;
+    color:var(--maroon-deep);
+    cursor:pointer;
+    white-space:nowrap;
+    transition:transform 0.12s ease, background 0.15s ease;
+  }
+  .chips button:hover{ background:var(--gold); color:#fff; transform:translateY(-1px); }
+
+  /* ---------- Input row ---------- */
+  .input-row{
+    display:flex;
+    gap:8px;
+    padding:12px 14px 16px;
+    background:#FFFDF6;
+    flex-shrink:0;
+  }
+  .input-row input{
+    flex:1;
+    padding:12px 14px;
+    border-radius:999px;
+    border:1.5px solid rgba(107,30,35,0.2);
+    font-size:0.92rem;
+    font-family:'Inter', sans-serif;
+    outline:none;
+    background:#fff;
+    color:var(--ink);
+  }
+  .input-row input:focus{ border-color:var(--gold); box-shadow:0 0 0 3px rgba(200,155,60,0.18); }
+  .input-row button{
+    width:44px; height:44px;
+    border-radius:50%;
+    border:none;
+    background:linear-gradient(135deg, var(--gold-bright), var(--gold));
+    color:var(--maroon-deep);
+    font-size:1.05rem;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 3px 8px rgba(200,155,60,0.4);
+    transition:transform 0.12s ease;
+    flex-shrink:0;
+  }
+  .input-row button:hover{ transform:scale(1.06); }
+  .input-row button:active{ transform:scale(0.94); }
+
+  @media (max-width:480px){
+    .app{ height:94vh; border-radius:16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="flag"></div>
+    <div class="brand-title">DWARKA SAHAYAK</div>
+    <div class="brand-sub">Your guide to the Dwarkadhish temple &amp; the sacred city</div>
+  </div>
+
+  <div class="chat" id="chat"></div>
+
+  <div class="chips" id="chips"></div>
+
+  <div class="input-row">
+    <input type="text" id="userInput" placeholder="Ask about timings, distance, festivals…" autocomplete="off">
+    <button id="sendBtn" aria-label="Send">➤</button>
+  </div>
+</div>
+
+<script>
+    /* =========================================================================
+   1. DATA LAYER
+   ========================================================================= */
+
+const DATA_SOURCE_URL = "https://opensheet.elk.sh/1I605gjTVEGyPFXG4R68_SvSrx_aGObeYpnPGtOROO7U/Sheet2";
+
+let DATASET = [];
+let SEARCH_INDEX = [];
+
+/* =========================================================================
+   LOAD DATA
+   ========================================================================= */
+
+async function loadData(){
+  try{
+    const res = await fetch(DATA_SOURCE_URL);
+    if(!res.ok) throw new Error("Bad response " + res.status);
+
+    const json = await res.json();
+    DATASET = sanitizeData(json);
+
+  }catch(err){
+    console.warn("API failed. No fallback provided. Fix your sheet.", err);
+    DATASET = [];
+  }
+
+  buildIndex();
+}
+
+/* =========================================================================
+   SANITIZE
+   ========================================================================= */
+
+function sanitizeData(raw){
+  return (raw || [])
+    .filter(e => e && e.Title && e.Information)
+    .map(e => ({
+      Category: (e.Category || "General").trim(),
+      Title: e.Title.trim(),
+      Information: e.Information.trim(),
+      Questions: e.Questions || ""
+    }));
+}
+
+/* =========================================================================
+   2. NLP ENGINE (LIGHTWEIGHT)
+   ========================================================================= */
+
+const STOPWORDS = new Set([
+  "the","is","a","an","to","for","in","on","and","are","can","i","you","please",
+  "tell","me","about","of","at","when","what","how","does","do","my","near","from",
+  "with","what's","whats","kya","hai","ka","ki","ke","kahan","kaha","batao","hu"
+]);
+
+function normalize(str){
+  return (str || "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function tokenize(str){
+  return normalize(str)
+    .split(" ")
+    .filter(w => w && !STOPWORDS.has(w));
+}
+
+/* =========================================================================
+   FUZZY MATCH (tiny but effective)
+   ========================================================================= */
+
+function levenshtein(a, b){
+  const m = a.length, n = b.length;
+  if(!m) return n;
+  if(!n) return m;
+
+  const dp = Array.from({length:m+1},()=>Array(n+1).fill(0));
+
+  for(let i=0;i<=m;i++) dp[i][0]=i;
+  for(let j=0;j<=n;j++) dp[0][j]=j;
+
+  for(let i=1;i<=m;i++){
+    for(let j=1;j<=n;j++){
+      const cost = a[i-1]===b[j-1]?0:1;
+      dp[i][j]=Math.min(
+        dp[i-1][j]+1,
+        dp[i][j-1]+1,
+        dp[i-1][j-1]+cost
+      );
+    }
+  }
+  return dp[m][n];
+}
+
+function fuzzyEqual(a,b){
+  if(a===b) return true;
+  if(Math.abs(a.length-b.length)>2) return false;
+  return levenshtein(a,b) <= (a.length>6?2:1);
+}
+
+/* =========================================================================
+   3. INDEX BUILDER (IMPORTANT FIX)
+   ========================================================================= */
+
+function buildIndex(){
+  SEARCH_INDEX = DATASET.map(entry => {
+
+    const questions = (entry.Questions || "")
+      .split("|")
+      .map(q => normalize(q.trim()))
+      .filter(Boolean);
+
+    return {
+      entry,
+      titleNorm: normalize(entry.Title),
+      catNorm: normalize(entry.Category),
+      infoNorm: normalize(entry.Information),
+      questions
+    };
+  });
+}
+
+/* =========================================================================
+   4. SCORING ENGINE (QUESTION-BASED BRAIN)
+   ========================================================================= */
+
+const MIN_CONFIDENCE = 6;
+
+function scoreItem(item, queryNorm, queryTokens){
+  let score = 0;
+
+  for(const q of item.questions){
+
+    if(q === queryNorm){
+      score += 50;
+      continue;
+    }
+
+    if(q.includes(queryNorm)){
+      score += 30;
+    }
+
+    if(queryNorm.includes(q)){
+      score += 20;
+    }
+
+    const qTokens = q.split(" ");
+
+    let match = 0;
+
+    for(const t of queryTokens){
+      if(qTokens.includes(t)){
+        match++;
+      } else {
+        for(const qt of qTokens){
+          if(fuzzyEqual(t, qt)){
+            match++;
+            break;
+          }
+        }
+      }
+    }
+
+    score += match * 6;
+  }
+
+  // title backup boost
+  if(item.titleNorm.includes(queryNorm)){
+    score += 10;
+  }
+
+  return score;
+}
+
+/* =========================================================================
+   SEARCH FUNCTION
+   ========================================================================= */
+
+function search(query){
+  const queryNorm = normalize(query);
+  const queryTokens = tokenize(query);
+
+  if(!queryNorm) return { top:null, related:[] };
+
+  const scored = SEARCH_INDEX
+    .map(item => ({
+      item,
+      score: scoreItem(item, queryNorm, queryTokens)
+    }))
+    .filter(r => r.score > 0)
+    .sort((a,b)=>b.score-a.score);
+
+  if(scored.length===0 || scored[0].score < MIN_CONFIDENCE){
+    return { top:null, related:[] };
+  }
+
+  const top = scored[0];
+
+  const related = scored
+    .slice(1)
+    .filter(r => r.score >= top.score * 0.5)
+    .slice(0,3);
+
+  return { top, related };
+}
+
+/* =========================================================================
+   5. UI
+   ========================================================================= */
+
+const chatEl = document.getElementById("chat");
+const inputEl = document.getElementById("userInput");
+const sendBtn = document.getElementById("sendBtn");
+const chipsEl = document.getElementById("chips");
+
+const STARTER_CHIPS = [
+  "How to reach Dwarka",
+  "YatraDham booking"
+];
+
+function addUserMessage(text){
+  const div = document.createElement("div");
+  div.className="msg user";
+  div.textContent=text;
+  chatEl.appendChild(div);
+  chatEl.scrollTop=chatEl.scrollHeight;
+}
+
+function addBotMessage(entry){
+  const div = document.createElement("div");
+  div.className="msg bot";
+
+  div.innerHTML =
+    `<b>${entry.Title}</b><br>` +
+    `${entry.Information}<br>` +
+    `<small>Category: ${entry.Category}</small>`;
+
+  chatEl.appendChild(div);
+  chatEl.scrollTop=chatEl.scrollHeight;
+}
+
+function addFallback(){
+  const div=document.createElement("div");
+  div.className="msg bot";
+  div.innerHTML="No match found. Try temple timing, travel, booking, or festivals.";
+  chatEl.appendChild(div);
+}
+
+function renderChips(list){
+  chipsEl.innerHTML="";
+  list.forEach(t=>{
+    const b=document.createElement("button");
+    b.textContent=t;
+    b.onclick=()=>runQuery(t);
+    chipsEl.appendChild(b);
+  });
+}
+
+/* =========================================================================
+   QUERY RUNNER
+   ========================================================================= */
+
+function runQuery(text){
+  addUserMessage(text);
+
+  const { top } = search(text);
+
+  if(top){
+    addBotMessage(top.item.entry);
+  }else{
+    addFallback();
+  }
+}
+
+/* =========================================================================
+   EVENTS
+   ========================================================================= */
+
+sendBtn.addEventListener("click",()=>{
+  const v=inputEl.value.trim();
+  if(v) runQuery(v);
+  inputEl.value="";
+});
+
+inputEl.addEventListener("keydown",(e)=>{
+  if(e.key==="Enter"){
+    const v=inputEl.value.trim();
+    if(v) runQuery(v);
+    inputEl.value="";
+  }
+});
+
+/* =========================================================================
+   INIT
+   ========================================================================= */
+
+(async function init(){
+  await loadData();
+  renderChips(STARTER_CHIPS);
+
+  const welcome=document.createElement("div");
+  welcome.className="msg bot";
+  welcome.innerHTML="Ask anything about Dwarka — temple, travel, booking, or timing.";
+  chatEl.appendChild(welcome);
+})();
+</script>
+</body>
+</html>
